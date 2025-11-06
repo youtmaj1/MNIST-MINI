@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  # FastAPI service
+  api:
+    build: .
+    ports:
+      - "11000:8000"
+    environment:
+      - MODEL_PATH=/app/artifacts/models/softmax_pixels_pipeline.joblib
+      - MLFLOW_TRACKING_URI=http://mlflow:8500
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data
+    depends_on:
+      - mlflow
+    command: ["uvicorn", "src.serve:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Streamlit dashboard
+  dashboard:
+    build: .
+    ports:
+      - "11501:8501"
+    environment:
+      - PYTHONPATH=/app
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data
+    depends_on:
+      - api
+    command: ["streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+
+  # MLflow tracking server
+  mlflow:
+    image: python:3.11-slim
+    ports:
+      - "8500:5000"
+    volumes:
+      - ./mlruns:/mlruns
+      - ./artifacts:/artifacts
+    working_dir: /
+    command: >
+      bash -c "
+        pip install mlflow &&
+        mlflow server 
+          --backend-store-uri file:///mlruns 
+          --default-artifact-root file:///artifacts/mlflow
+          --host 0.0.0.0 
+          --port 5000 --prefix-header X-Script-Name --gunicorn-opts "--bind=0.0.0.0:5000"
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Optional: MinIO for artifact storage (alternative to filesystem)
+  # Note: Change credentials in .env file for production!
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "12000:9000"
+      - "12001:9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_PASSWORD:-minioadmin}
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # Training service for running experiments
+  trainer:
+    build: .
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data
+      - ./mlruns:/app/mlruns
+    environment:
+      - PYTHONPATH=/app
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    depends_on:
+      - mlflow
+    command: ["python", "-m", "src.train", "--models", "softmax", "--feature-mode", "pixels", "--quick"]
+    profiles:
+      - training  # Only start when explicitly requested
+
+volumes:
+  minio_data:
+
+networks:
+  default:
+    name: mnist-network

@@ -1,0 +1,85 @@
+# Raw MNIST data (auto-download on first run)
+*.idx3-ubyte
+*.idx1-ubyte
+train-images/
+train-labels/
+t10k-images/
+t10k-labels/
+data/*.npz
+data/mnist/
+
+# Duplicate data directories
+train-images-idx3-ubyte/
+t10k-images-idx3-ubyte/
+train-labels-idx1-ubyte/
+t10k-labels-idx1-ubyte/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# ML artifacts
+artifacts/models/*.joblib
+artifacts/plots/
+mlruns/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+.docker/
+
+# OS
+Thumbs.db
+.DS_Store
